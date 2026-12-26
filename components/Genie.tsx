@@ -80,8 +80,8 @@ export function Genie({ user }: { user: Person }) {
           {cartOpen ? "Back to chat" : `Cart ${rupees(cart?.total ?? 0)}`}
         </button>
       </Header>
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6 lg:px-6 lg:pb-6">
-        <main className={`min-h-0 flex-col ${cartOpen ? "hidden lg:flex" : "flex"}`}>
+      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6 lg:px-6 lg:pb-6">
+        <main className={`min-h-0 min-w-0 flex-col ${cartOpen ? "hidden lg:flex" : "flex"}`}>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-2" role="log" aria-label="Chat with Genie">
             <div className="mx-auto max-w-2xl space-y-5 py-4">
               {messages.length === 0 && (
@@ -109,7 +109,7 @@ export function Genie({ user }: { user: Person }) {
 
           <div className="mx-auto w-full max-w-2xl space-y-2 px-4 pt-2 pb-4 sm:px-2 lg:pb-0">
             <Alert>{notice || voice.error}</Alert>
-            <form className="flex items-center gap-2 rounded-[2rem] border-[1.5px] border-crust bg-paper p-2" onSubmit={(e) => { e.preventDefault(); if (!busy) send(input); }}>
+            <form className="flex items-center gap-2 rounded-[2rem] border-[1.5px] border-crust bg-paper p-2 has-[input:focus-visible]:border-tandoor" onSubmit={(e) => { e.preventDefault(); if (!busy) send(input); }}>
               {voice.supported && (
                 <button type="button" aria-label={voice.listening ? "Stop listening" : "Speak your order"} aria-pressed={voice.listening} disabled={busy}
                   className={`grid size-11 shrink-0 place-items-center rounded-full ${voice.listening ? "bg-chilli text-white" : "bg-saffron"}`} onClick={() => voice.listen(lang)}>
@@ -117,7 +117,7 @@ export function Genie({ user }: { user: Person }) {
                 </button>
               )}
               <input value={voice.listening ? voice.heard : input} readOnly={voice.listening} onChange={(e) => setInput(e.target.value)} maxLength={1000}
-                aria-label="Message Genie" placeholder={voice.listening ? "Listening…" : "Something spicy under ₹300…"} className="min-w-0 flex-1 bg-transparent px-2 py-2 outline-none" />
+                aria-label="Message Genie" placeholder={voice.listening ? "Listening…" : "Something spicy under ₹300…"} className="min-w-0 flex-1 bg-transparent px-2 py-2 outline-none!" />
               {busy ? <button type="button" className="btn-soft" onClick={() => stop()}>Stop</button> : <button className="btn" disabled={!input.trim()}>Send</button>}
             </form>
             <div className="flex flex-wrap gap-x-5 gap-y-1 px-2 text-sm text-cocoa">
