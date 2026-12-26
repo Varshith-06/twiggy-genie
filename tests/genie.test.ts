@@ -3,6 +3,7 @@ import { MockLanguageModelV4 } from "ai/test";
 import { expect, test } from "vitest";
 import { startGenie } from "@/lib/agent";
 import { db } from "@/lib/db";
+import { languageOf, replyLanguage } from "@/lib/language";
 import { findDish, makeUser } from "./helpers";
 
 const usage = { inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined }, outputTokens: { total: 1, text: 1, reasoning: undefined } };
@@ -38,4 +39,33 @@ test("a rogue model still can't order without a yes in a later message", async (
   expect(await orders()).toBe(0);
   await turn("haan kar do", [{ tool: "place_order", args: lastId }]);
   expect(await orders()).toBe(1);
+});
+
+test("add and preview called together run in order", async () => {
+  const user = await makeUser();
+  const model = new MockLanguageModelV4({
+    doStream: async ({ prompt }) => {
+      const done = prompt.some((m) => m.role === "tool");
+      const chunks: any[] = done
+        ? [{ type: "text-start", id: "t" }, { type: "text-delta", id: "t", delta: "ok" }, { type: "text-end", id: "t" }]
+        : [
+            { type: "tool-call", toolCallId: "a", toolName: "add_to_cart", input: JSON.stringify({ dish_id: findDish((d) => d.price < 400).id }) },
+            { type: "tool-call", toolCallId: "b", toolName: "preview_order", input: "{}" },
+          ];
+      return { stream: simulateReadableStream({ chunks: [...chunks, { type: "finish", finishReason: { unified: done ? "stop" : "tool-calls", raw: undefined }, usage }] }) };
+    },
+  });
+  const r = await startGenie({ user, lastUserText: "dosa", messages: [{ role: "user", content: "dosa" }], model });
+  await r.consumeStream();
+  const out = JSON.stringify(await r.steps);
+  expect(out).toContain("cnf_");
+  expect(out).not.toContain("EMPTY_CART");
+});
+
+test("reply language follows the user", () => {
+  expect(languageOf("kuch spicy mangwa do, 300 ke andar")).toBe("Hinglish");
+  expect(languageOf("मुझे कुछ तीखा चाहिए")).toBe("Hindi");
+  expect(languageOf("order 10 paneer biryanis for the office")).toBe("English");
+  expect(replyLanguage(["kuch meetha mangwa do", "ok"])).toBe("Hinglish");
+  expect(replyLanguage(["kuch meetha mangwa do", "yes, place the order"])).toBe("English");
 });

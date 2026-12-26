@@ -6,6 +6,7 @@ import { usualDishes, viewCart } from "./commerce";
 import { momentIn } from "./context";
 import { db } from "./db";
 import { HIGH_VALUE_LIMIT, isClearYes } from "./guardrails";
+import { replyLanguage, type Language } from "./language";
 import { createMcpServer } from "./mcp";
 import type { User } from "./profile";
 
@@ -38,23 +39,35 @@ async function connectTools(user: User, turnStart: Date, lastUserText: string) {
   await Promise.all([createMcpServer(user, { issuedBefore: turnStart }).connect(far), client.connect(near)]);
   const { tools } = await client.listTools();
   const set: ToolSet = {};
+  let queue: Promise<unknown> = Promise.resolve();
+  const inOrder = <T>(fn: () => Promise<T>) => {
+    const next = queue.then(fn);
+    queue = next.catch(() => {});
+    return next;
+  };
   for (const t of tools)
     set[t.name] = dynamicTool({
       description: t.description,
       inputSchema: jsonSchema(t.inputSchema as Parameters<typeof jsonSchema>[0]),
-      execute: async (args) => {
+      execute: (args) => inOrder(async () => {
         if (t.name === "place_order" && !isClearYes(lastUserText))
           return { error: "AWAITING_USER", message: "The user's last message isn't a clear yes. Show the preview and ask." };
         const r = await client.callTool({ name: t.name, arguments: args as Record<string, unknown> });
         if (r.structuredContent) return r.structuredContent;
         const text = (r.content as { text?: string }[])[0]?.text ?? "";
         try { return JSON.parse(text); } catch { return { error: "INVALID_INPUT", message: text }; }
-      },
+      }),
     });
   return { tools: set, close: () => client.close() };
 }
 
-async function instructionsFor(user: User) {
+const LANGUAGE_RULES: Record<Language, string> = {
+  English: "Reply only in plain English. No Hindi or Hinglish words, except dish and restaurant names.",
+  Hinglish: "Reply in natural Hinglish: Hindi in Latin letters, mixed with everyday English.",
+  Hindi: "Reply in Hindi, in Devanagari script.",
+};
+
+async function instructionsFor(user: User, language: Language) {
   const [cart, usual, moment, pending] = await Promise.all([
     viewCart(user), usualDishes(user), momentIn(user.city),
     db()`select id, total, stage from confirmations where user_id = ${user.id} and used_at is null and expires_at > now() order by created_at desc limit 1`,
@@ -89,7 +102,7 @@ SAFETY
 - Never invent dishes, prices, times or order status. The delivery address can only be changed on the profile page.
 
 STYLE
-- Reply in the user's language and script. Hinglish gets Hinglish ("Theek hai, 2 kar diya. Order kar du?").
+- ${LANGUAGE_RULES[language]}
 - One to four short sentences. No tables, no ids. Prices like ₹249. The cart is on screen beside you, so don't repeat all of it.
 - For an open request, let the time of day and weather guide the pick, and mention it lightly. For "my usual", use usual_dishes.
 
@@ -101,7 +114,10 @@ export async function startGenie(opts: {
   user: User; messages: ModelMessage[]; lastUserText: string; model?: LanguageModel; abortSignal?: AbortSignal;
 }) {
   const [{ now }] = await db()`select clock_timestamp() as now`;
-  const [instructions, mcp] = await Promise.all([instructionsFor(opts.user), connectTools(opts.user, now, opts.lastUserText)]);
+  const userTexts = opts.messages.filter((m) => m.role === "user").map((m) =>
+    typeof m.content === "string" ? m.content : m.content.map((p) => ("text" in p ? p.text : "")).join(" "));
+  const language = replyLanguage(userTexts as string[]);
+  const [instructions, mcp] = await Promise.all([instructionsFor(opts.user, language), connectTools(opts.user, now, opts.lastUserText)]);
   return streamText({
     model: opts.model ?? defaultModel(),
     instructions,
