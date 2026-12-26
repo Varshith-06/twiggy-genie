@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.localdb/
+.env
+.env.local
+next-env.d.ts
+*.tsbuildinfo
+.vercel
+/dataset/
+evals/results/raw/
+/AGENTS.md
+/CLAUDE.md
