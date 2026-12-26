@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #fff5e6;
+  --color-paper: #fffdf9;
+  --color-crust: #f3dcbd;
+  --color-ink: #3a1d10;
+  --color-cocoa: #7a5542;
+  --color-saffron: #ffa726;
+  --color-tandoor: #c4450c;
+  --color-tandoor-deep: #9c3407;
+  --color-leaf: #2b7348;
+  --color-leaf-soft: #e3f1e4;
+  --color-chilli: #b3261e;
+  --color-chilli-soft: #fde7e2;
+  --font-display: var(--font-baloo);
+  --font-sans: var(--font-nunito);
+}
+
+body { background: var(--color-cream); color: var(--color-ink); font-family: var(--font-sans), sans-serif; }
+h1, h2, h3 { font-family: var(--font-display), sans-serif; line-height: 1.1; text-wrap: balance; }
+:focus-visible { outline: 3px solid var(--color-saffron); outline-offset: 2px; }
+dialog:focus-visible { outline: none; }
+button, select, summary { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.55; }
+
+@utility btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 2.75rem; padding: 0.4rem 1.15rem; border-radius: 999px; font-weight: 800;
+  background: var(--color-tandoor); color: white; transition: background 0.15s;
+  &:hover:not(:disabled) { background: var(--color-tandoor-deep); }
+}
+@utility btn-soft {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 2.75rem; padding: 0.4rem 1rem; border-radius: 999px; font-weight: 700;
+  background: var(--color-paper); border: 1.5px solid var(--color-crust); transition: border-color 0.15s;
+  &:hover:not(:disabled) { border-color: var(--color-tandoor); }
+}
+@utility field {
+  width: 100%; min-height: 2.75rem; padding: 0.5rem 0.85rem; border-radius: 0.9rem;
+  background: white; border: 1.5px solid var(--color-crust); color: var(--color-ink);
+}
+
+@keyframes steam { 0%, 100% { transform: translateY(2px); opacity: 0.35; } 50% { transform: translateY(-3px); opacity: 1; } }
+.steam path { animation: steam 1.6s ease-in-out infinite; }
+.steam path:nth-child(2) { animation-delay: 0.3s; }
+.steam path:nth-child(3) { animation-delay: 0.6s; }
+@media (prefers-reduced-motion: reduce) { .steam path { animation: none; } }
