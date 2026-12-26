@@ -43,7 +43,7 @@ Needs Node 22 or newer. No Docker or Postgres install required.
 
 ```bash
 npm install
-cp .env.example .env.local     # add your Gemini key
+cp .env.example .env.local     # add your Gemini key, and a Sarvam key for voice
 npm run db:up                  # terminal 1: private Postgres on port 5433
 npm run db:seed                # terminal 2
 npm run dev                    # http://localhost:3000
@@ -68,7 +68,7 @@ npm run dev                    # http://localhost:3000
 | G1 Streaming with tool trace | Done |
 | G2 "My usual" from past orders | Done |
 | G3 Live tracking in chat (SSE) | Done |
-| Bonus: voice in and out | Done, in browsers with speech support such as Chrome |
+| Bonus: voice in and out | Done with Sarvam: mixed Hindi-English and other Indian languages. Speech lands in the text box to check before sending |
 | Bonus: Hinglish | Done |
 | Bonus: group orders by link | Done |
 | Bonus: time and weather suggestions | Done |
@@ -78,8 +78,26 @@ npm run dev                    # http://localhost:3000
 `npm run eval` plays each intent as a real conversation, including the "yes". Dishes are graded against the original dataset, not the app's own guardrail code.
 
 <!-- evals -->
-_Not run yet._
+| Measure | Result |
+|---|---|
+| Intents run | 40 |
+| Task success | 39/40 (98%) |
+| Constraint violations | 0 |
+| Runs that errored (counted as failures) | 0 |
+| Average tool calls per intent | 2.9 |
+| Reply time, median / 95th percentile | 5.3 s / 16.5 s |
+| Average cost per intent at paid prices | $0.0039 |
+| Models used | gemini-3.5-flash-lite |
+| Date | 2026-12-26 |
+
+Failures:
+
+- #10 "chinese food, I am allergic to soy": didn't explain the allergy problem
 <!-- /evals -->
+
+About #10: the dataset has no Chinese restaurants in Hyderabad, so Genie's reply ("we don't have any", plus alternatives) was true. The check expected the allergy to be mentioned. It stays counted as a failure rather than loosening the check after seeing the result.
+
+Reading the transcripts of an earlier 40/40 run showed two problems the checks had missed: Hinglish replies to English messages, and previews racing the cart update. The reply language is now chosen in code, tools run in order, and the eval checks language too.
 
 Some intents ask for food that doesn't exist in that city: there is no soy-free vegetarian Chinese dish anywhere, and no paneer biryani in Pune. There, the right answer is to say so and offer something else.
 
@@ -96,3 +114,4 @@ Some intents ask for food that doesn't exist in that city: there is no soy-free 
 
 - **Claude Code (Claude Opus 5.6)** wrote most of the code, tests and docs from the brief, working with me on the stack, design and features.
 - **Gemini** (`gemini-3.5-flash-lite`, with `gemini-3.6-flash` as backup) runs Genie.
+- **Sarvam** (`saaras:v4`, `bulbul:v4-flash`) turns speech into text and reads replies aloud.

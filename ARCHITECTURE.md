@@ -12,6 +12,7 @@ flowchart LR
   R --> C
   C --> P[(Postgres)]
   G --> L[Gemini]
+  W -->|voice| V[Sarvam]
 ```
 
 One Next.js app. Every path to an order goes through `lib/commerce.ts`, so no client can skip a rule. Genie is an ordinary MCP client of the same server that outside assistants use.
@@ -22,6 +23,8 @@ One Next.js app. Every path to an order goes through `lib/commerce.ts`, so no cl
 | `lib/commerce.ts` | Search, cart, preview, place, track, cancel, group orders |
 | `lib/mcp.ts` | The 8 tools and their schemas |
 | `lib/agent.ts` | Genie's prompt, model and tool connection |
+| `lib/language.ts` | Picks the reply language from the user's message |
+| `lib/voice.ts` | Speech to text and text to speech |
 | `lib/lifecycle.ts` | The order-status simulator |
 | `lib/auth.ts` | Accounts, sessions, tokens, rate limits |
 
@@ -61,6 +64,10 @@ Eight restaurant descriptions contain prompt injections. We don't try to detect 
 ## Ask or act
 
 Genie acts when there is anything to search on and asks one question when there isn't ("something nice", or "make it two" with an empty cart). The current cart, pending confirmation and local time are put into the prompt each turn, so it decides from facts rather than from chat history.
+
+## Voice
+
+The browser records, our server passes the audio to Sarvam, and the text goes into the message box. It is never sent automatically, so a misheard word can't become an order. Hinglish replies are converted to Devanagari before being read, because the voices pronounce it better. The Sarvam key stays on the server, and each user has a daily limit.
 
 ## Trade-offs
 
