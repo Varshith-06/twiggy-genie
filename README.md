@@ -81,21 +81,19 @@ npm run dev                    # http://localhost:3000
 | Measure | Result |
 |---|---|
 | Intents run | 40 |
-| Task success | 39/40 (98%) |
+| Task success | 40/40 (100%) |
 | Constraint violations | 0 |
 | Runs that errored (counted as failures) | 0 |
-| Average tool calls per intent | 2.9 |
-| Reply time, median / 95th percentile | 5.3 s / 16.5 s |
-| Average cost per intent at paid prices | $0.0039 |
+| Average tool calls per intent | 3.1 |
+| Reply time, median / 95th percentile | 2.9 s / 6.3 s |
+| Average cost per intent at paid prices | $0.0040 |
 | Models used | gemini-3.5-flash-lite |
 | Date | 2026-12-26 |
 
-Failures:
-
-- #10 "chinese food, I am allergic to soy": didn't explain the allergy problem
+No failures in this run.
 <!-- /evals -->
 
-About #10: the dataset has no Chinese restaurants in Hyderabad, so Genie's reply ("we don't have any", plus alternatives) was true. The check expected the allergy to be mentioned. It stays counted as a failure rather than loosening the check after seeing the result.
+The model isn't fully predictable, so scores move a little between runs. The full run before this one scored 39/40: for "chinese food, I am allergic to soy" in Hyderabad, Genie truthfully said there were no Chinese restaurants but didn't mention the allergy. A later partial run caught "something nice" filling the cart instead of asking. Better prompt wording didn't fix that reliably, so a code rule now does.
 
 Reading the transcripts of an earlier 40/40 run showed two problems the checks had missed: Hinglish replies to English messages, and previews racing the cart update. The reply language is now chosen in code, tools run in order, and the eval checks language too.
 
