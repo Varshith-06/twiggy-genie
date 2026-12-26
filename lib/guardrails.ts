@@ -35,3 +35,14 @@ export function isClearYes(text: string): boolean {
   const no = NOT_YES.test(text) || text.includes("؟") || words.some((w) => NO_WORDS.has(w));
   return text.length <= 120 && (YES.test(text) || native) && !no;
 }
+
+const FILLER = new Set(
+  ("something anything some any nice good great tasty yummy delicious food eat eating hungry starving im i am m feeling feel like want wanna need give get find order me us my for to a the of please pls can could you would hi hey hello genie " +
+    "kuch bhi accha acha achha badhiya khana khane khila khilao khilado do de mangwa mangwao mujhe mera hume bhook bhookh lagi hai ko chahiye").split(" "),
+);
+
+export function isVague(text: string): boolean {
+  if (/[^\x00-\x7F\u2018\u2019]/.test(text)) return false;
+  const words = text.toLowerCase().replace(/['\u2019\u2018]/g, "").match(/[a-z0-9]+/g) ?? [];
+  return words.length > 0 && words.every((w) => FILLER.has(w));
+}

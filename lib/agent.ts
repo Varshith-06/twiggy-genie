@@ -5,7 +5,7 @@ import { dynamicTool, isStepCount, jsonSchema, streamText, wrapLanguageModel, ty
 import { usualDishes, viewCart } from "./commerce";
 import { momentIn } from "./context";
 import { db } from "./db";
-import { HIGH_VALUE_LIMIT, isClearYes } from "./guardrails";
+import { HIGH_VALUE_LIMIT, isClearYes, isVague } from "./guardrails";
 import { replyLanguage, replyRule, type Language } from "./language";
 import { createMcpServer } from "./mcp";
 import type { User } from "./profile";
@@ -77,7 +77,7 @@ async function instructionsFor(user: User, language: Language) {
 
 ASK OR ACT
 - Act when there is anything to search on: a dish, cuisine, taste, meal, price or time. Pick sensible defaults and say what you assumed.
-- Ask exactly ONE short question, and call no tools, when there is nothing to go on ("something nice"), or when they refer to something that doesn't exist ("make it two" with an empty cart). In that question, offer tastes or cuisines, never a dish you haven't found with a tool.
+- Ask exactly ONE short question, and call no tools, when there is nothing to go on ("something nice"), or when they refer to something that doesn't exist ("make it two" with an empty cart). Ask about taste or cuisine ("spicy, light or sweet?") and name no dishes.
 - "chicken biryani for two" means quantity 2.
 
 ORDERING
@@ -117,6 +117,7 @@ export async function startGenie(opts: {
     instructions,
     messages: opts.messages,
     tools: mcp.tools,
+    toolChoice: userTexts.length === 1 && isVague(opts.lastUserText) ? "none" : "auto",
     stopWhen: isStepCount(10),
     maxRetries: 2,
     abortSignal: opts.abortSignal,

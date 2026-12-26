@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { blockedReasons, isClearYes } from "@/lib/guardrails";
+import intents from "@/data/intents.json";
+import { blockedReasons, isClearYes, isVague } from "@/lib/guardrails";
 import { travelMinutes } from "@/lib/geo";
 import { statusAt, timeline } from "@/lib/lifecycle";
 import { parseAllergens, parseCity, parseDiet } from "@/lib/profile";
@@ -43,4 +44,10 @@ test("travel time and search words", () => {
   expect(travelMinutes({ lat: 12.97, lng: 77.6 }, { lat: 12.97, lng: 77.6 })).toBe(0);
   expect(travelMinutes({ lat: 12.97, lng: 77.6 }, { lat: 13.06, lng: 77.6 })).toBe(32);
   expect(searchTokens("order some spicy paneer biryanis please")).toEqual(["paneer", "biryani"]);
+});
+
+test("only requests with nothing to go on count as vague", () => {
+  for (const t of ["something nice", "I'm hungry", "I\u2019m hungry", "kuch accha khila do", "get me some food please"]) expect(isVague(t)).toBe(true);
+  for (const t of ["something spicy", "surprise me", "my usual", "yes", "make it two", "dosa", "something light for dinner", "food under 200", "நல்ல சாப்பாடு"]) expect(isVague(t)).toBe(false);
+  expect([...new Set(intents.filter((i) => isVague(i.text)).map((i) => i.text))]).toEqual(["something nice"]);
 });

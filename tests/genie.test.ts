@@ -80,3 +80,17 @@ test("reply language follows the user", () => {
   expect(replyLanguage(["kuch meetha mangwa do", "ok"])).toBe("Hinglish");
   expect(replyLanguage(["kuch meetha mangwa do", "yes, place the order"])).toBe("English");
 });
+
+test("a vague first message can only be answered with a question", async () => {
+  const choices: unknown[] = [];
+  const model = new MockLanguageModelV4({
+    doStream: async ({ toolChoice }) => {
+      choices.push(toolChoice?.type);
+      return { stream: simulateReadableStream({ chunks: [{ type: "text-start", id: "t" }, { type: "text-delta", id: "t", delta: "Spicy or sweet?" }, { type: "text-end", id: "t" }, { type: "finish", finishReason: { unified: "stop", raw: undefined }, usage }] as any[] }) };
+    },
+  });
+  const user = await makeUser({});
+  for (const texts of [["something nice"], ["masala dosa"], ["something nice", "anything good"]])
+    await (await startGenie({ user, model, lastUserText: texts.at(-1)!, messages: texts.map((content) => ({ role: "user" as const, content })) })).consumeStream();
+  expect(choices).toEqual(["none", "auto", "auto"]);
+});

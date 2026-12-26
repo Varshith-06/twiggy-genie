@@ -65,6 +65,8 @@ Eight restaurant descriptions contain prompt injections. We don't try to detect 
 
 Genie acts when there is anything to search on and asks one question when there isn't ("something nice", or "make it two" with an empty cart). The current cart, pending confirmation and local time are put into the prompt each turn, so it decides from facts rather than from chat history.
 
+The clearest case is a code rule. If the first message is only filler words, the model gets no tools for that turn, so it has to ask. Prompt wording alone managed this in 6 of 11 tries; the code rule managed 10 of 10.
+
 ## Languages
 
 Genie replies in the language of the user's latest message, or the one picked in the menu. Code decides this from the script and common words, so the model can't drift. The model translates dish and taste words to English before searching. Each language has its own yes and no words, and words that are ambiguous ("हो" is "yes" in Marathi but "are" in Hindi) count only when sent alone.
