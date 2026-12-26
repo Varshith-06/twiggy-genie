@@ -2,8 +2,8 @@
 
 Order food by chatting, from Twiggy's own site or from any assistant that speaks MCP. India AI Open, Round 2, AI Engineer (Build).
 
-- **Live site:** _add after deploying_
-- **MCP endpoint:** `<live site>/mcp`
+- **Live site:** https://twiggy-genie-zeta-vert.vercel.app
+- **MCP endpoint:** `https://twiggy-genie-zeta-vert.vercel.app/mcp`
 
 ## Try it
 
@@ -13,7 +13,7 @@ Order food by chatting, from Twiggy's own site or from any assistant that speaks
 ### Get a test token for MCP
 
 ```bash
-curl -X POST <live site>/api/eval/token \
+curl -X POST https://twiggy-genie-zeta-vert.vercel.app/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 # {"token":"twg_..."}
@@ -28,13 +28,13 @@ MCP Inspector: run `npx @modelcontextprotocol/inspector`, choose **Streamable HT
 Cursor (`.cursor/mcp.json`):
 
 ```json
-{ "mcpServers": { "twiggy": { "url": "<live site>/mcp", "headers": { "Authorization": "Bearer twg_..." } } } }
+{ "mcpServers": { "twiggy": { "url": "https://twiggy-genie-zeta-vert.vercel.app/mcp", "headers": { "Authorization": "Bearer twg_..." } } } }
 ```
 
 Claude Desktop, through the `mcp-remote` bridge:
 
 ```json
-{ "mcpServers": { "twiggy": { "command": "npx", "args": ["-y", "mcp-remote", "<live site>/mcp", "--header", "Authorization:${AUTH}"], "env": { "AUTH": "Bearer twg_..." } } } }
+{ "mcpServers": { "twiggy": { "command": "npx", "args": ["-y", "mcp-remote", "https://twiggy-genie-zeta-vert.vercel.app/mcp", "--header", "Authorization:${AUTH}"], "env": { "AUTH": "Bearer twg_..." } } } }
 ```
 
 ## Run it locally
