@@ -14,7 +14,7 @@ function describe(code: number, temp: number) {
   if (code >= 51) return "rainy";
   if (temp >= 33) return "hot";
   if (temp <= 17) return "chilly";
-  return null;
+  return "mild";
 }
 
 async function weatherIn(city: string): Promise<string | null> {
@@ -22,11 +22,12 @@ async function weatherIn(city: string): Promise<string | null> {
     const { lat, lng } = CITIES[city][0];
     const r = await fetch(
       `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code`,
-      { signal: AbortSignal.timeout(1200), next: { revalidate: 1800 } } as RequestInit,
+      { signal: AbortSignal.timeout(2500), next: { revalidate: 1800 } } as RequestInit,
     );
     const { current } = await r.json();
     return describe(current.weather_code, current.temperature_2m);
-  } catch {
+  } catch (e) {
+    console.warn("weather:", e instanceof Error ? e.message : e);
     return null;
   }
 }
@@ -53,7 +54,7 @@ const WEATHER_IDEAS: Record<string, string> = {
 export function ideasFor(m: Moment, usual?: string) {
   return [
     ...(usual ? [`My usual ${usual}`] : []),
-    ...(m.weather ? [WEATHER_IDEAS[m.weather]] : []),
+    ...(m.weather && WEATHER_IDEAS[m.weather] ? [WEATHER_IDEAS[m.weather]] : []),
     ...IDEAS[m.slot],
     "Kuch spicy mangwa do, 300 ke andar",
   ].slice(0, 4);
