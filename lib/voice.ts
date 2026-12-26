@@ -5,7 +5,7 @@ import { languageOf, speechCode } from "./language";
 const DISH_WORDS = JSON.stringify([...new Set(dishes.map((d) => d.name.replace(/ \(.*/, "")))].slice(0, 50));
 
 const VOICES: Record<string, string> = {
-  "en-IN": "simran_en_conversation",
+  "en-IN": process.env.VOICE_ENGLISH || "simran_en_conversation",
   "hi-IN": "simran_hi_conversation",
   "bn-IN": "roopa_bn_conversational",
   "gu-IN": "pooja_gu_conversational",
@@ -16,7 +16,7 @@ const VOICES: Record<string, string> = {
   "ta-IN": "nila_ta_customer",
   "te-IN": "pooja_te_conversation",
 };
-const HINGLISH_VOICE = "simran_enhi_companion";
+const HINGLISH_VOICE = process.env.VOICE_HINGLISH || "simran_enhi_companion";
 
 async function sarvam(path: string, body: BodyInit, json = false): Promise<Response> {
   const key = process.env.SARVAM_API_KEY;
@@ -30,16 +30,22 @@ async function sarvam(path: string, body: BodyInit, json = false): Promise<Respo
   throw new AppError("VOICE_FAILED", "Voice isn't working right now. You can type instead.", 502);
 }
 
-export async function transcribe(audio: Blob, script: "latin" | "native"): Promise<string> {
+async function listen(audio: Blob, mode: "codemix" | "translit"): Promise<string> {
   const type = audio.type.split(";")[0] || "audio/webm";
   const form = new FormData();
   form.set("file", new File([audio], type.includes("mp4") ? "speech.mp4" : "speech.webm", { type }));
   form.set("model", "saaras:v4");
-  form.set("mode", script === "native" ? "codemix" : "translit");
+  form.set("mode", mode);
   form.set("language_code", "unknown");
   form.set("keyterms", DISH_WORDS);
   const { transcript } = await (await sarvam("/speech-to-text", form)).json();
   return String(transcript ?? "").trim();
+}
+
+export async function transcribe(audio: Blob, script: "latin" | "native"): Promise<string> {
+  if (script === "native") return listen(audio, "codemix");
+  const [mixed, latin] = await Promise.all([listen(audio, "codemix"), listen(audio, "translit")]);
+  return languageOf(mixed) === "Hindi" ? latin : mixed;
 }
 
 export async function speak(raw: string): Promise<Response> {

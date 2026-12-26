@@ -139,7 +139,7 @@ export function Genie({ user }: { user: Person }) {
             {checkIt && input && <p role="status" className="px-3 text-sm font-semibold">Check what I heard, fix anything, then press Send.</p>}
             <div className="flex flex-wrap gap-x-5 gap-y-1 px-2 text-sm text-cocoa">
               {voice.supported && (
-                <label>Write my speech in <select value={script} onChange={(e) => setScript(e.target.value)} className="rounded bg-transparent font-bold text-ink"><option value="latin">English letters</option><option value="native">Indian script (हिन्दी, தமிழ்…)</option></select></label>
+                <label>Write my Hindi in <select value={script} onChange={(e) => setScript(e.target.value)} className="rounded bg-transparent font-bold text-ink"><option value="latin">English letters</option><option value="native">हिन्दी</option></select></label>
               )}
               <label className="flex items-center gap-1.5"><input type="checkbox" className="accent-tandoor" checked={speakReplies} onChange={(e) => { setSpeakReplies(e.target.checked); if (!e.target.checked) voice.hush(); }} />Read replies aloud</label>
               {messages.length > 0 && <button className="font-bold underline underline-offset-4" disabled={busy} onClick={() => { setMessages([]); try { localStorage.removeItem(store); } catch {} }}>New chat</button>}
