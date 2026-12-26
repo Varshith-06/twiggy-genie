@@ -1,21 +1,8 @@
 import dishes from "@/data/dishes.json";
 import { AppError } from "./errors";
-import { languageOf, speechCode } from "./language";
+import { LANGUAGES, spokenLanguage, type Language } from "./language";
 
 const DISH_WORDS = JSON.stringify([...new Set(dishes.map((d) => d.name.replace(/ \(.*/, "")))].slice(0, 50));
-
-const VOICES: Record<string, string> = {
-  "en-IN": "shalini_en_companion",
-  "hi-IN": "ishita_enhi_companion",
-  "bn-IN": "roopa_bn_conversational",
-  "gu-IN": "pooja_gu_conversational",
-  "kn-IN": "chaitra_kn_conversation",
-  "ml-IN": "nimisha_ml_companion",
-  "od-IN": "rashmita_or_companion",
-  "pa-IN": "anand_pa_conversation",
-  "ta-IN": "nila_ta_customer",
-  "te-IN": "pooja_te_conversation",
-};
 
 async function sarvam(path: string, body: BodyInit, json = false): Promise<Response> {
   const key = process.env.SARVAM_API_KEY;
@@ -29,35 +16,33 @@ async function sarvam(path: string, body: BodyInit, json = false): Promise<Respo
   throw new AppError("VOICE_FAILED", "Voice isn't working right now. You can type instead.", 502);
 }
 
-async function listen(audio: Blob, mode: "codemix" | "translit"): Promise<string> {
+async function listen(audio: Blob, mode: "codemix" | "translit", code: string) {
   const type = audio.type.split(";")[0] || "audio/webm";
   const form = new FormData();
   form.set("file", new File([audio], type.includes("mp4") ? "speech.mp4" : "speech.webm", { type }));
   form.set("model", "saaras:v4");
   form.set("mode", mode);
-  form.set("language_code", "unknown");
+  form.set("language_code", code);
   form.set("keyterms", DISH_WORDS);
-  const { transcript } = await (await sarvam("/speech-to-text", form)).json();
-  return String(transcript ?? "").trim();
+  const r = await (await sarvam("/speech-to-text", form)).json();
+  return { text: String(r.transcript ?? "").trim(), code: r.language_code };
 }
 
-export async function transcribe(audio: Blob, script: "latin" | "native"): Promise<string> {
-  if (script === "native") return listen(audio, "codemix");
-  const [mixed, latin] = await Promise.all([listen(audio, "codemix"), listen(audio, "translit")]);
-  return languageOf(mixed) === "Hindi" ? latin : mixed;
+export async function transcribe(audio: Blob, chosen?: Language): Promise<string> {
+  if (chosen) return (await listen(audio, chosen === "Hinglish" ? "translit" : "codemix", LANGUAGES[chosen].code)).text;
+  const [mixed, latin] = await Promise.all([listen(audio, "codemix", "unknown"), listen(audio, "translit", "unknown")]);
+  return mixed.code === "hi-IN" ? latin.text : mixed.text;
 }
 
-export async function speak(raw: string): Promise<Response> {
+export async function speak(raw: string, chosen?: Language): Promise<Response> {
   const text = raw.replace(/[*_#`]|\p{Extended_Pictographic}/gu, "").trim();
-  const language = languageOf(text);
-  let input = text.replace(/₹\s?([\d,]+)/g, "$1 rupees");
-  let speaker = VOICES[speechCode(language)];
-  let code = speechCode(language);
+  const language = spokenLanguage(text, chosen);
+  const { code, voice: speaker } = LANGUAGES[language];
+  if (!speaker) throw new AppError("NO_VOICE", `Genie can't read ${language} aloud yet.`);
+  let input = language === "English" || language === "Hinglish" ? text.replace(/₹\s?([\d,]+)/g, "$1 rupees") : text;
   if (language === "Hinglish") {
     const r = await sarvam("/transliterate", JSON.stringify({ input: text.slice(0, 1000), source_language_code: "hi-IN", target_language_code: "hi-IN", spoken_form: true }), true);
     input = (await r.json()).transliterated_text;
-    code = "hi-IN";
-    speaker = VOICES[code];
   }
   const audio = await sarvam("/text-to-speech/stream", JSON.stringify({
     text: input.slice(0, 1000), language_code: code, model: "bulbul:v4-flash", speaker, output_audio_codec: "mp3", speech_sample_rate: 24000,

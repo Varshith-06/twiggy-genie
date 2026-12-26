@@ -68,8 +68,8 @@ npm run dev                    # http://localhost:3000
 | G1 Streaming with tool trace | Done |
 | G2 "My usual" from past orders | Done |
 | G3 Live tracking in chat (SSE) | Done |
-| Bonus: voice in and out | Done with Sarvam: mixed Hindi-English and other Indian languages. Speech lands in the text box to check before sending |
-| Bonus: Hinglish | Done |
+| Bonus: voice in and out | Done with Sarvam. Speech lands in the text box to check before sending |
+| Bonus: Hinglish | Done, plus Tamil, Telugu, Kannada, Malayalam, Hindi, Bengali, Marathi, Gujarati, Punjabi and Odia by text and voice. Urdu, Assamese and Nepali work by text and mic, but have no reading voice |
 | Bonus: group orders by link | Done |
 | Bonus: time and weather suggestions | Done |
 

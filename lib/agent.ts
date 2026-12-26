@@ -105,12 +105,12 @@ ${JSON.stringify(state)}`;
 }
 
 export async function startGenie(opts: {
-  user: User; messages: ModelMessage[]; lastUserText: string; model?: LanguageModel; abortSignal?: AbortSignal;
+  user: User; messages: ModelMessage[]; lastUserText: string; language?: Language; model?: LanguageModel; abortSignal?: AbortSignal;
 }) {
   const [{ now }] = await db()`select clock_timestamp() as now`;
   const userTexts = opts.messages.filter((m) => m.role === "user").map((m) =>
     typeof m.content === "string" ? m.content : m.content.map((p) => ("text" in p ? p.text : "")).join(" "));
-  const language = replyLanguage(userTexts as string[]);
+  const language = opts.language ?? replyLanguage(userTexts as string[]);
   const [instructions, mcp] = await Promise.all([instructionsFor(opts.user, language), connectTools(opts.user, now, opts.lastUserText)]);
   return streamText({
     model: opts.model ?? defaultModel(),

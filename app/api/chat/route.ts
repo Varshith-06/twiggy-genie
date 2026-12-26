@@ -3,12 +3,14 @@ import { rateLimit, requireUser } from "@/lib/auth";
 import { startGenie } from "@/lib/agent";
 import { AppError } from "@/lib/errors";
 import { body, handle } from "@/lib/http";
+import { isLanguage } from "@/lib/language";
 
 export const maxDuration = 60;
 
 export const POST = (req: Request) => handle(async () => {
   const user = await requireUser(req);
-  const all = (await body(req)).messages as UIMessage[];
+  const input = await body(req);
+  const all = input.messages as UIMessage[];
   if (!Array.isArray(all) || JSON.stringify(all).length > 600_000) throw new AppError("INVALID_BODY", "That chat is too long. Start a new one.");
   const messages = all.filter((m) => m.role === "user" || m.role === "assistant").slice(-16);
   while (messages.length && messages[0].role !== "user") messages.shift();
@@ -20,7 +22,7 @@ export const POST = (req: Request) => handle(async () => {
   await rateLimit(`chat-day:${user.id}`, 200, 86_400);
 
   const result = await startGenie({
-    user, lastUserText, abortSignal: req.signal,
+    user, lastUserText, language: isLanguage(input.language) ? input.language : undefined, abortSignal: req.signal,
     messages: await convertToModelMessages(messages, { ignoreIncompleteToolCalls: true }),
   });
   return createUIMessageStreamResponse({

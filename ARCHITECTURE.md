@@ -23,7 +23,7 @@ One Next.js app. Every path to an order goes through `lib/commerce.ts`, so no cl
 | `lib/commerce.ts` | Search, cart, preview, place, track, cancel, group orders |
 | `lib/mcp.ts` | The 8 tools and their schemas |
 | `lib/agent.ts` | Genie's prompt, model and tool connection |
-| `lib/language.ts` | Picks the reply language from the user's message |
+| `lib/language.ts` | The 15 languages, and which one to reply in |
 | `lib/voice.ts` | Speech to text and text to speech |
 | `lib/lifecycle.ts` | The order-status simulator |
 | `lib/auth.ts` | Accounts, sessions, tokens, rate limits |
@@ -64,6 +64,10 @@ Eight restaurant descriptions contain prompt injections. We don't try to detect 
 ## Ask or act
 
 Genie acts when there is anything to search on and asks one question when there isn't ("something nice", or "make it two" with an empty cart). The current cart, pending confirmation and local time are put into the prompt each turn, so it decides from facts rather than from chat history.
+
+## Languages
+
+Genie replies in the language of the user's latest message, or the one picked in the menu. Code decides this from the script and common words, so the model can't drift. The model translates dish and taste words to English before searching. Each language has its own yes and no words, and words that are ambiguous ("हो" is "yes" in Marathi but "are" in Hindi) count only when sent alone.
 
 ## Voice
 

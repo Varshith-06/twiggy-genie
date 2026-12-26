@@ -43,7 +43,7 @@ export function useVoice(onText: (t: string) => void) {
 
   const stop = useCallback(() => { if (recorder.current?.state === "recording") recorder.current.stop(); }, []);
 
-  const record = useCallback(async (script: string) => {
+  const record = useCallback(async (language: string) => {
     hush();
     setError("");
     let stream: MediaStream;
@@ -78,7 +78,7 @@ export function useVoice(onText: (t: string) => void) {
       setState("working");
       try {
         const blob = new Blob(chunks, { type: rec.mimeType });
-        const res = await check(await fetch(`/api/voice/transcribe?script=${script}`, { method: "POST", headers: { "Content-Type": blob.type }, body: blob }));
+        const res = await check(await fetch(`/api/voice/transcribe?language=${language}`, { method: "POST", headers: { "Content-Type": blob.type }, body: blob }));
         const { text } = await res.json();
         if (text) cb.current(text);
         else setError("Didn't catch that. Tap the mic and try again.");
@@ -92,14 +92,14 @@ export function useVoice(onText: (t: string) => void) {
     setState("recording");
   }, [hush, stop]);
 
-  const speak = useCallback(async (id: string, text: string) => {
+  const speak = useCallback(async (id: string, text: string, language: string) => {
     hush();
     if (!text) return;
     const mine = turn.current;
     setSpeaking(id);
     setError("");
     try {
-      const res = await check(await fetch("/api/voice/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) }));
+      const res = await check(await fetch("/api/voice/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, language }) }));
       const url = URL.createObjectURL(await res.blob());
       const el = audio.current!;
       if (mine !== turn.current) return URL.revokeObjectURL(url);

@@ -3,7 +3,7 @@ import { MockLanguageModelV4 } from "ai/test";
 import { expect, test } from "vitest";
 import { startGenie } from "@/lib/agent";
 import { db } from "@/lib/db";
-import { languageOf, replyLanguage } from "@/lib/language";
+import { CONFIRM_TEXT, languageOf, replyLanguage } from "@/lib/language";
 import { findDish, makeUser } from "./helpers";
 
 const usage = { inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined }, outputTokens: { total: 1, text: 1, reasoning: undefined } };
@@ -66,6 +66,15 @@ test("reply language follows the user", () => {
   expect(languageOf("kuch spicy mangwa do, 300 ke andar")).toBe("Hinglish");
   expect(languageOf("मुझे कुछ तीखा चाहिए")).toBe("Hindi");
   expect(languageOf("எனக்கு பிரியாணி வேண்டும்")).toBe("Tamil");
+  expect(languageOf("enakku kaaram venum, 300 rubaiku ullae")).toBe("Tamil");
+  expect(languageOf("naaku spicy biryani kavali")).toBe("Telugu");
+  expect(languageOf("nanage masala dosa beku")).toBe("Kannada");
+  expect(languageOf("enikku oru biryani venam")).toBe("Malayalam");
+  expect(languageOf("मला काहीतरी तिखट पाहिजे")).toBe("Marathi");
+  expect(languageOf("मलाई केही पिरो चाहियो")).toBe("Nepali");
+  expect(languageOf("মোক কিবা জলা খাব লাগে, ৩০০ টকাৰ ভিতৰত")).toBe("Assamese");
+  expect(languageOf("مجھے کچھ تیکھا چاہیے")).toBe("Urdu");
+  expect(replyLanguage(["எனக்கு பிரியாணி வேண்டும்", CONFIRM_TEXT])).toBe("Tamil");
   expect(languageOf("order 10 paneer biryanis for the office")).toBe("English");
   expect(replyLanguage(["kuch meetha mangwa do", "ok"])).toBe("Hinglish");
   expect(replyLanguage(["kuch meetha mangwa do", "yes, place the order"])).toBe("English");

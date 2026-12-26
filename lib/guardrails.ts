@@ -25,12 +25,13 @@ const YES =
 const NOT_YES =
   /\b(no|nope|nah|not|don'?t|do not|cancel|wait|stop|hold on|instead|change|swap|replace|remove|add|make it|without|but|nahi+n?|mat|ruko|rukiye|badlo|hatao)\b|\?/iu;
 
-const YES_WORDS = new Set("हाँ हां जी ठीक होय हो চলবে হ্যাঁ ঠিক হ্যা ਹਾਂ ਠੀਕ હા બરાબર ହଁ ଠିକ ஆம் ஆமா சரி అవును సరే ಹೌದು ಸರಿ അതെ ശരി".split(" "));
-const NO_WORDS = new Set("नहीं नही मत रुको रुकिए बदलो बदल हटाओ नको नाही लेकिन না নয় ਨਹੀਂ ਨਾ ના નહીં ନା ନାହିଁ இல்லை வேண்டாம் వద్దు లేదు ಬೇಡ ಇಲ್ಲ വേണ്ട ഇല്ല".split(" "));
+const YES_WORDS = new Set("हाँ हां जी ठीक होय चालेल हुन्छ চলবে হ্যাঁ ঠিক হ্যা ਹਾਂ ਠੀਕ હા બરાબર ହଁ ଠିକ ஆம் ஆமா சரி అవును సరే ಹೌದು ಸರಿ അതെ ശരി avunu haudu aama sheri ہاں جی ٹھیک".split(" "));
+const YES_ALONE = new Set("हो হয় sari seri sare athe".split(" "));
+const NO_WORDS = new Set("नहीं नही मत रुको रुकिए बदलो बदल हटाओ नको नाही लेकिन पर क्या क्यों कब कहाँ कितना कौन काय पण होइन छैन पर्दैन না নয় কি কেন কিন্তু নহয় নালাগে ਨਹੀਂ ਨਾ ਕੀ ਪਰ ના નહીં શું પણ ନା ନାହିଁ କଣ କିନ୍ତୁ இல்லை வேண்டாம் என்ன ஆனால் వద్దు లేదు ఏమిటి కానీ ಬೇಡ ಇಲ್ಲ ಏನು ಆದರೆ വേണ്ട ഇല്ല എന്ത് പക്ഷേ venda vendam vaddu ledu beda illa illai aana kaani aadre pakshe نہیں مت رکو کیا کیوں لیکن".split(" "));
 
 export function isClearYes(text: string): boolean {
-  const words = text.split(/[\s,.!।?-]+/);
-  const yes = YES.test(text) || words.some((w) => YES_WORDS.has(w));
-  const no = NOT_YES.test(text) || words.some((w) => NO_WORDS.has(w));
-  return text.length <= 120 && yes && !no;
+  const words = text.toLowerCase().split(/[\s,.!।؟،۔?-]+/).filter(Boolean);
+  const native = words.length <= 5 && words.some((w) => YES_WORDS.has(w) || (words.length === 1 && YES_ALONE.has(w)));
+  const no = NOT_YES.test(text) || text.includes("؟") || words.some((w) => NO_WORDS.has(w));
+  return text.length <= 120 && (YES.test(text) || native) && !no;
 }
