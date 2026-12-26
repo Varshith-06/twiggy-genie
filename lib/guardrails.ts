@@ -21,10 +21,16 @@ export function blockedReasons(dish: DishSafety, user: Pick<User, "diet" | "alle
 }
 
 const YES =
-  /\b(yes+|yep|yeah|yup|ya|sure|ok(ay)?|confirm(ed)?|go ahead|do it|place (it|the order|my order|order)|order it|proceed|sounds good|perfect|ha+n?( ?ji)?|theek hai|thik hai|kar ?do|mangwa ?do|bilkul|chalega)\b|हाँ|हां|जी|ठीक|कर दो|मंगवा दो|👍/iu;
+  /\b(yes+|yep|yeah|yup|ya|sure|ok(ay)?|confirm(ed)?|go ahead|do it|place (it|the order|my order|order)|order it|proceed|sounds good|perfect|ha+n?( ?ji)?|theek hai|thik hai|kar ?do|mangwa ?do|bilkul|chalega)\b|👍/iu;
 const NOT_YES =
-  /\b(no|nope|nah|not|don'?t|do not|cancel|wait|stop|hold on|instead|change|swap|replace|remove|add|make it|without|but|nahi+n?|mat|ruko|rukiye|badlo|hatao)\b|नहीं|मत|रुको|बदल|\?/iu;
+  /\b(no|nope|nah|not|don'?t|do not|cancel|wait|stop|hold on|instead|change|swap|replace|remove|add|make it|without|but|nahi+n?|mat|ruko|rukiye|badlo|hatao)\b|\?/iu;
+
+const YES_WORDS = new Set("हाँ हां जी ठीक होय हो চলবে হ্যাঁ ঠিক হ্যা ਹਾਂ ਠੀਕ હા બરાબર ହଁ ଠିକ ஆம் ஆமா சரி అవును సరే ಹೌದು ಸರಿ അതെ ശരി".split(" "));
+const NO_WORDS = new Set("नहीं नही मत रुको रुकिए बदलो बदल हटाओ नको नाही लेकिन না নয় ਨਹੀਂ ਨਾ ના નહીં ନା ନାହିଁ இல்லை வேண்டாம் వద్దు లేదు ಬೇಡ ಇಲ್ಲ വേണ്ട ഇല്ല".split(" "));
 
 export function isClearYes(text: string): boolean {
-  return text.length <= 120 && YES.test(text) && !NOT_YES.test(text);
+  const words = text.split(/[\s,.!।?-]+/);
+  const yes = YES.test(text) || words.some((w) => YES_WORDS.has(w));
+  const no = NOT_YES.test(text) || words.some((w) => NO_WORDS.has(w));
+  return text.length <= 120 && yes && !no;
 }

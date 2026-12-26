@@ -5,9 +5,9 @@ import { statusAt, timeline } from "@/lib/lifecycle";
 import { parseAllergens, parseCity, parseDiet } from "@/lib/profile";
 import { searchTokens } from "@/lib/commerce";
 
-test.each(["yes", "Yes please", "ok", "go ahead", "confirm", "haan", "haan ji kar do", "हाँ", "ठीक है", "Yes, place the order", "yup!"])("yes: %s", (t) =>
+test.each(["yes", "Yes please", "ok", "go ahead", "confirm", "haan", "haan ji kar do", "हाँ", "ठीक है", "Yes, place the order", "yup!", "जी हाँ, कर दो", "சரி", "అవును", "হ্যাঁ"])("yes: %s", (t) =>
   expect(isClearYes(t)).toBe(true));
-test.each(["no", "yes but make it two", "wait", "is it spicy?", "nahi", "don't order it", "ok, remove the naan", "hmm", "नहीं", "something nice", "cancel", "yes, without onions", ""])("not yes: %s", (t) =>
+test.each(["no", "yes but make it two", "wait", "is it spicy?", "nahi", "don't order it", "ok, remove the naan", "hmm", "नहीं", "something nice", "cancel", "yes, without onions", "", "सब्जी", "आलू की सब्जी", "हाँ लेकिन दो", "வேண்டாம்", "వద్దు"])("not yes: %s", (t) =>
   expect(isClearYes(t)).toBe(false));
 
 test("diet rules", () => {

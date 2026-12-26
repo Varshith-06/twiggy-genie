@@ -23,20 +23,22 @@ export function Genie({ user }: { user: Person }) {
   const [slot, setSlot] = useState("");
   const [input, setInput] = useState("");
   const [speakReplies, setSpeakReplies] = useState(false);
-  const [lang, setLang] = useState("en-IN");
+  const [script, setScript] = useState("latin");
+  const [checkIt, setCheckIt] = useState(false);
   const [notice, setNotice] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
   const store = `genie:${user.id}`;
 
   const refreshCart = useCallback(() => api<Cart>("/api/cart").then(setCart).catch((e) => setNotice(problem(e))), []);
-  const speakRef = useRef<(t: string) => void>(() => {});
+  const speakRef = useRef<(id: string, t: string) => void>(() => {});
   const { messages, sendMessage, setMessages, status, stop, error, regenerate } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat" }),
     throttle: 50,
     onFinish: ({ message, isAbort, isError }) => {
       void refreshCart();
-      if (!isAbort && !isError) speakRef.current(textOf(message));
+      if (!isAbort && !isError) speakRef.current(message.id, textOf(message));
     },
   });
   const busy = status === "submitted" || status === "streaming";
@@ -45,10 +47,16 @@ export function Genie({ user }: { user: Person }) {
     if (!text.trim()) return;
     setNotice("");
     setInput("");
+    setCheckIt(false);
     void sendMessage({ text: text.trim().slice(0, 1000) });
   }, [sendMessage]);
 
-  const voice = useVoice((t) => { setSpeakReplies(true); send(t); });
+  const voice = useVoice((t) => {
+    setInput((old) => `${old.trim()} ${t}`.trim().slice(0, 1000));
+    setCheckIt(true);
+    requestAnimationFrame(() => box.current?.focus());
+  });
+  const recording = voice.state === "recording";
   speakRef.current = speakReplies ? voice.speak : () => {};
 
   useEffect(() => {
@@ -95,7 +103,7 @@ export function Genie({ user }: { user: Person }) {
                   <div className="mt-6 flex flex-wrap gap-2.5">{ideas.map((i) => <button key={i} className="btn-soft" onClick={() => send(i)}>{i}</button>)}</div>
                 </div>
               )}
-              {messages.map((m, i) => <Bubble key={m.id} m={m} last={i === messages.length - 1} busy={busy} send={send} addDish={addDish} />)}
+              {messages.map((m, i) => <Bubble key={m.id} m={m} last={i === messages.length - 1} busy={busy} send={send} addDish={addDish} speaking={voice.speaking === m.id} onSpeak={() => (voice.speaking === m.id ? voice.hush() : void voice.speak(m.id, textOf(m)))} />)}
               {status === "submitted" && <div className="flex items-center gap-2 text-cocoa"><Handi busy />Thinking…</div>}
               {error && (
                 <div className="flex flex-wrap items-center gap-3">
@@ -109,20 +117,29 @@ export function Genie({ user }: { user: Person }) {
 
           <div className="mx-auto w-full max-w-2xl space-y-2 px-4 pt-2 pb-4 sm:px-2 lg:pb-0">
             <Alert>{notice || voice.error}</Alert>
-            <form className="flex items-center gap-2 rounded-[2rem] border-[1.5px] border-crust bg-paper p-2 has-[input:focus-visible]:border-tandoor" onSubmit={(e) => { e.preventDefault(); if (!busy) send(input); }}>
+            <form className="flex items-center gap-2 rounded-[2rem] border-[1.5px] border-crust bg-paper p-2 has-[textarea:focus-visible]:border-tandoor" onSubmit={(e) => { e.preventDefault(); if (!busy) send(input); }}>
               {voice.supported && (
-                <button type="button" aria-label={voice.listening ? "Stop listening" : "Speak your order"} aria-pressed={voice.listening} disabled={busy}
-                  className={`grid size-11 shrink-0 place-items-center rounded-full ${voice.listening ? "bg-chilli text-white" : "bg-saffron"}`} onClick={() => voice.listen(lang)}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+                <button type="button" aria-label={recording ? "Stop recording" : "Speak your order"} aria-pressed={recording} disabled={busy || voice.state === "working"}
+                  className={`grid size-11 shrink-0 place-items-center self-end rounded-full transition-shadow duration-100 ${recording ? "bg-chilli text-white" : "bg-saffron"}`}
+                  style={recording ? { boxShadow: `0 0 0 ${2 + voice.level * 12}px var(--color-chilli-soft)` } : undefined}
+                  onClick={() => (recording ? voice.stop() : void voice.record(script))}>
+                  {recording ? (
+                    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2" fill="currentColor" /></svg>
+                  ) : (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+                  )}
                 </button>
               )}
-              <input value={voice.listening ? voice.heard : input} readOnly={voice.listening} onChange={(e) => setInput(e.target.value)} maxLength={1000}
-                aria-label="Message Genie" placeholder={voice.listening ? "Listening…" : "Something spicy under ₹300…"} className="min-w-0 flex-1 bg-transparent px-2 py-2 outline-none!" />
+              <textarea ref={box} rows={1} value={input} onChange={(e) => setInput(e.target.value)} maxLength={1000} aria-label="Message Genie"
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (!busy) send(input); } }}
+                placeholder={recording ? "Listening… tap the square when you're done" : voice.state === "working" ? "Writing down what you said…" : "Something spicy under ₹300…"}
+                className="field-sizing-content max-h-36 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 outline-none!" />
               {busy ? <button type="button" className="btn-soft" onClick={() => stop()}>Stop</button> : <button className="btn" disabled={!input.trim()}>Send</button>}
             </form>
+            {checkIt && input && <p role="status" className="px-3 text-sm font-semibold">Check what I heard, fix anything, then press Send.</p>}
             <div className="flex flex-wrap gap-x-5 gap-y-1 px-2 text-sm text-cocoa">
               {voice.supported && (
-                <label>Mic language <select value={lang} onChange={(e) => setLang(e.target.value)} className="rounded bg-transparent font-bold text-ink"><option value="en-IN">English / Hinglish</option><option value="hi-IN">हिन्दी</option></select></label>
+                <label>Write my speech in <select value={script} onChange={(e) => setScript(e.target.value)} className="rounded bg-transparent font-bold text-ink"><option value="latin">English letters</option><option value="native">Indian script (हिन्दी, தமிழ்…)</option></select></label>
               )}
               <label className="flex items-center gap-1.5"><input type="checkbox" className="accent-tandoor" checked={speakReplies} onChange={(e) => { setSpeakReplies(e.target.checked); if (!e.target.checked) voice.hush(); }} />Read replies aloud</label>
               {messages.length > 0 && <button className="font-bold underline underline-offset-4" disabled={busy} onClick={() => { setMessages([]); try { localStorage.removeItem(store); } catch {} }}>New chat</button>}
@@ -141,7 +158,7 @@ function readError(e: Error) {
   try { return JSON.parse(e.message).message as string; } catch { return e.message.length < 160 ? e.message : "Genie is having trouble. Please try again."; }
 }
 
-function Bubble({ m, last, busy, send, addDish }: { m: UIMessage; last: boolean; busy: boolean; send: (t: string) => void; addDish: (d: FoundDish) => void }) {
+function Bubble({ m, last, busy, send, addDish, speaking, onSpeak }: { m: UIMessage; last: boolean; busy: boolean; send: (t: string) => void; addDish: (d: FoundDish) => void; speaking: boolean; onSpeak: () => void }) {
   if (m.role === "user")
     return <p className="ml-auto w-fit max-w-[85%] rounded-3xl rounded-br-md bg-saffron px-4 py-2.5 font-semibold break-words whitespace-pre-wrap">{textOf(m)}</p>;
 
@@ -162,6 +179,11 @@ function Bubble({ m, last, busy, send, addDish }: { m: UIMessage; last: boolean;
         <div className="flex items-start gap-2.5">
           <span className="mt-0.5 shrink-0"><Handi size={34} busy={last && busy} /></span>
           <p className="w-fit max-w-[90%] rounded-3xl rounded-tl-md bg-paper px-4 py-2.5 break-words whitespace-pre-wrap">{rich(textOf(m))}</p>
+          {!(last && busy) && (
+            <button type="button" aria-label={speaking ? "Stop reading" : "Read this aloud"} aria-pressed={speaking} onClick={onSpeak} className={`grid size-9 shrink-0 place-items-center rounded-full ${speaking ? "bg-saffron" : "text-cocoa hover:bg-paper"}`}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z" /><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" /></svg>
+            </button>
+          )}
         </div>
       )}
       {found.length > 0 && !busy && last && (

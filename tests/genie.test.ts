@@ -65,6 +65,7 @@ test("add and preview called together run in order", async () => {
 test("reply language follows the user", () => {
   expect(languageOf("kuch spicy mangwa do, 300 ke andar")).toBe("Hinglish");
   expect(languageOf("मुझे कुछ तीखा चाहिए")).toBe("Hindi");
+  expect(languageOf("எனக்கு பிரியாணி வேண்டும்")).toBe("Tamil");
   expect(languageOf("order 10 paneer biryanis for the office")).toBe("English");
   expect(replyLanguage(["kuch meetha mangwa do", "ok"])).toBe("Hinglish");
   expect(replyLanguage(["kuch meetha mangwa do", "yes, place the order"])).toBe("English");

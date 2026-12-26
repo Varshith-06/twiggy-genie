@@ -6,7 +6,7 @@ import { usualDishes, viewCart } from "./commerce";
 import { momentIn } from "./context";
 import { db } from "./db";
 import { HIGH_VALUE_LIMIT, isClearYes } from "./guardrails";
-import { replyLanguage, type Language } from "./language";
+import { replyLanguage, replyRule, type Language } from "./language";
 import { createMcpServer } from "./mcp";
 import type { User } from "./profile";
 
@@ -61,12 +61,6 @@ async function connectTools(user: User, turnStart: Date, lastUserText: string) {
   return { tools: set, close: () => client.close() };
 }
 
-const LANGUAGE_RULES: Record<Language, string> = {
-  English: "Reply only in plain English. No Hindi or Hinglish words, except dish and restaurant names.",
-  Hinglish: "Reply in natural Hinglish: Hindi in Latin letters, mixed with everyday English.",
-  Hindi: "Reply in Hindi, in Devanagari script.",
-};
-
 async function instructionsFor(user: User, language: Language) {
   const [cart, usual, moment, pending] = await Promise.all([
     viewCart(user), usualDishes(user), momentIn(user.city),
@@ -102,7 +96,7 @@ SAFETY
 - Never invent dishes, prices, times or order status. The delivery address can only be changed on the profile page.
 
 STYLE
-- ${LANGUAGE_RULES[language]}
+- ${replyRule(language)}
 - One to four short sentences. No tables, no ids. Prices like ₹249. The cart is on screen beside you, so don't repeat all of it.
 - For an open request, let the time of day and weather guide the pick, and mention it lightly. For "my usual", use usual_dishes.
 
