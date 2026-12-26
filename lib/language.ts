@@ -36,7 +36,7 @@ const SCRIPTS: [Language, RegExp][] = [
 ];
 const wordsIn = (list: string) => new Set(list.split(" "));
 const MARATHI = wordsIn("मला आहे आहेत पाहिजे हवे हवं हवा हवी नको नाही आणि काय माझी माझा माझे माझं तुमची तुमचा तुमचे साठी मध्ये करा द्या होय चालेल काहीतरी");
-const NEPALI = wordsIn("मलाई छ छन् छैन चाहियो चाहिन्छ हुन्छ गर्नुहोस् दिनुहोस् केही होइन मेरो तपाईंको भित्र पर्दैन");
+const NEPALI = wordsIn("मलाई छ छन् छैन चाहियो चाहिन्छ हुन्छ गर्नुहोस् दिनुहोस् केही होइन मेरो तपाईंको भित्र पर्दैन बाट गरौँ गरौं आउँछ तपाईं");
 
 const IN_ENGLISH_LETTERS: [Language, Set<string>][] = [
   ["Tamil", wordsIn("enakku enaku venum vendum vennum kaaramana saapadu sapadu irukku iruku pannunga kudunga kuduinga romba ethavathu edhavadhu ullae namma")],

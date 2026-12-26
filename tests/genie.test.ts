@@ -72,6 +72,7 @@ test("reply language follows the user", () => {
   expect(languageOf("enikku oru biryani venam")).toBe("Malayalam");
   expect(languageOf("मला काहीतरी तिखट पाहिजे")).toBe("Marathi");
   expect(languageOf("मलाई केही पिरो चाहियो")).toBe("Nepali");
+  expect(languageOf("Sweet Corner 85 बाट छान्दैछु। यो अर्डर गरौँ?")).toBe("Nepali");
   expect(languageOf("মোক কিবা জলা খাব লাগে, ৩০০ টকাৰ ভিতৰত")).toBe("Assamese");
   expect(languageOf("مجھے کچھ تیکھا چاہیے")).toBe("Urdu");
   expect(replyLanguage(["எனக்கு பிரியாணி வேண்டும்", CONFIRM_TEXT])).toBe("Tamil");
