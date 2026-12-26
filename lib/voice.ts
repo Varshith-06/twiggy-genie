@@ -5,8 +5,8 @@ import { languageOf, speechCode } from "./language";
 const DISH_WORDS = JSON.stringify([...new Set(dishes.map((d) => d.name.replace(/ \(.*/, "")))].slice(0, 50));
 
 const VOICES: Record<string, string> = {
-  "en-IN": process.env.VOICE_ENGLISH || "simran_en_conversation",
-  "hi-IN": "simran_hi_conversation",
+  "en-IN": "shalini_en_companion",
+  "hi-IN": "ishita_enhi_companion",
   "bn-IN": "roopa_bn_conversational",
   "gu-IN": "pooja_gu_conversational",
   "kn-IN": "chaitra_kn_conversation",
@@ -16,7 +16,6 @@ const VOICES: Record<string, string> = {
   "ta-IN": "nila_ta_customer",
   "te-IN": "pooja_te_conversation",
 };
-const HINGLISH_VOICE = process.env.VOICE_HINGLISH || "simran_enhi_companion";
 
 async function sarvam(path: string, body: BodyInit, json = false): Promise<Response> {
   const key = process.env.SARVAM_API_KEY;
@@ -57,8 +56,8 @@ export async function speak(raw: string): Promise<Response> {
   if (language === "Hinglish") {
     const r = await sarvam("/transliterate", JSON.stringify({ input: text.slice(0, 1000), source_language_code: "hi-IN", target_language_code: "hi-IN", spoken_form: true }), true);
     input = (await r.json()).transliterated_text;
-    speaker = HINGLISH_VOICE;
     code = "hi-IN";
+    speaker = VOICES[code];
   }
   const audio = await sarvam("/text-to-speech/stream", JSON.stringify({
     text: input.slice(0, 1000), language_code: code, model: "bulbul:v4-flash", speaker, output_audio_codec: "mp3", speech_sample_rate: 24000,
